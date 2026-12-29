@@ -28,6 +28,24 @@ ALERT_TEXT = {"wrong_order": "Wrong order", "skipped_step": "Skipped step", "inc
               "possible_incorrect_install": "Check the install"}
 
 
+def missing_before(video: dict, task, proc: dict, components: list, step: str, t: float) -> list[str]:
+    """The prerequisites of ``step`` not done when its wrong-order alert fired: v14's reported steps replayed with the
+    same rules that raised the alert (``assist.evaluation.eval.gt_mistakes``). Only for the card's "First do" text."""
+    done = set()
+    for frame, text in sorted(video["predicted_steps"]):
+        if frame / 10 >= t:
+            break
+        p = proc[text]; comp = components[p["state_idx"]]; value = 1 if p["install"] or p["id"] % 3 == 1 else 0
+        sids = task.steps_for(comp, value)
+        todo = [s for s in sids if s not in done]
+        if todo:
+            done.add(todo[0])
+        elif not sids:                           # this change undoes a step (e.g. the long brace put back)
+            done -= set(task.steps_for(comp, 1 - value))
+    same = task.steps[step].subgoal
+    return [p for p in task.ancestors(step) if p not in done and task.steps[p].subgoal == same]
+
+
 def v14_engine_result(rid: str, video: dict, task, duration: float, base: dict, proc: dict, components: list) -> dict:
     """v14's own output in the engine's format; the engine's events (actions) are kept from ``base`` for the replay."""
     alerts = []
@@ -38,18 +56,26 @@ def v14_engine_result(rid: str, video: dict, task, duration: float, base: dict, 
                        "severity": "stop" if a["type"] != "possible_incorrect_install" else "check",
                        "title": f"{ALERT_TEXT.get(a['type'], a['type'])}: {name}",
                        "why": "Raised by the v14 PSR (task-graph rules on its reported steps).", "fix_steps": [],
-                       "rule": a["type"], "evidence": {}, "source": "v14", "missing": []})
-    done = {}
+                       "rule": a["type"], "evidence": {}, "source": "v14",
+                       "missing": missing_before(video, task, proc, components, step, a["t"])
+                       if a["type"] == "wrong_order" else []})
+    done, undone, log = set(), set(), []
     for frame, text in sorted(video["predicted_steps"]):
         p = proc[text]
         if p["id"] % 3 == 1:                     # "incorrectly installed": not a completed step
             continue
-        sids = task.steps_for(components[p["state_idx"]], 1 if p["install"] else 0)
-        if sids:
-            done.setdefault(sids[0], frame / 10)
-    log = [{"t": t, "step": sid, "status": "done", "source": "v14"} for sid, t in sorted(done.items(), key=lambda x: x[1])]
+        comp, value = components[p["state_idx"]], 1 if p["install"] else 0
+        sids = task.steps_for(comp, value)
+        if sids and sids[0] not in done:
+            done.add(sids[0]); undone.discard(sids[0])
+            log.append({"t": frame / 10, "step": sids[0], "status": "done", "source": "v14"})
+        elif not sids:                           # this change undoes a step (e.g. the long brace put back)
+            for sid in done & set(task.steps_for(comp, 1 - value)):
+                done.remove(sid); undone.add(sid)
+                log.append({"t": frame / 10, "step": sid, "status": "pending", "source": "v14"})
     return {**base, "state": "v14", "alerts": alerts, "log": log,
-            "steps": [{**s, "final": "done" if s["id"] in done else s["final"]} for s in base["steps"]],
+            "steps": [{**s, "final": "done" if s["id"] in done else "pending" if s["id"] in undone else s["final"]}
+                      for s in base["steps"]],
             "duration_s": round(duration, 1)}
 
 

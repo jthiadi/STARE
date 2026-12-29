@@ -469,6 +469,9 @@ sentence runs past the video's end; then the last frame is held and that video i
 python -m assist.tools.add_sound --video 13_main_2_1 --run pred_vjepap_asd --voice David   # or --voice Zira; -> overlays/<video>_<run>_sound.mp4
 ```
 
+> **Final STARE demo:** use the commands in the Demo section of the main [README](../../README.md#demo). The commands below
+> build the assistant's earlier demo clips, from other runs (`pred_vjepap_asd` unless noted), not the final STARE videos.
+
 **The card overlay** (`assist/tools/overlay_cards.py`) is a second design for the same results: one large card that is green
 for what is next, amber for a warning or check, and red for a mistake. The action pill, progress ring and timeline labels
 take the same colour, and steps done correctly fade so the next one stands out. "Cannot verify" stays a mark on the

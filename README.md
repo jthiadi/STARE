@@ -238,13 +238,17 @@ details: [`metrics/ar/README.md`](metrics/ar/README.md), [`metrics/e2e/README.md
 From `system/assistant` (needs `stare_outputs.tar`, the IndustReal test videos, `part_geometries` and `pip install imageio-ffmpeg`):
 
 ```bash
+python -m assist.extract.run_hands --video all
 python ../../demo_cards/build_v14_tcn.py ../psr_v14/results/v14_predictedAR_test.json output/assist ../../demo_cards/app_v14_tcn
-python ../../demo_cards/render_cards.py ../../demo_cards/videos --outputs ../../demo_cards/app_v14_tcn
+python ../../demo_cards/render_cards.py ../../demo_cards/videos --outputs ../../demo_cards/app_v14_tcn --early-warnings
 ```
 
-The first command builds the card data and the second renders the 32 test videos into `demo_cards/videos/`.
+The first command prepares the hand tracks, the second builds the card data and the third renders all 32 test videos into
+`demo_cards/videos/`. To render only some, list their ids after the output folder, e.g. `12_assy_0_1 13_main_2_1 08_assy_2_4`.
+The cards use Windows fonts; on Linux or macOS, add `--fonts <folder>` to the third command, with `bahnschrift.ttf`,
+`segoeui.ttf` and `seguisb.ttf` in that folder.
 
-**Rendered demo videos from IndustReal test set**: https://drive.google.com/drive/folders/1gOOiDWF7yPbYWn1aHRhmxn8siRY1gwmt?usp=drive_link
+**Demo videos**: https://drive.google.com/drive/folders/1gOOiDWF7yPbYWn1aHRhmxn8siRY1gwmt?usp=drive_link
 
 ## Credits and licenses
 

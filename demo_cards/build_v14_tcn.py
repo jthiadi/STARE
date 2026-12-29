@@ -33,6 +33,7 @@ for rid in rids:
     write_jsonl(d / "asd_v14.jsonl", state_rows(vids[rid]["predicted_steps"], list(tasks[task_of(rid)].initial_state),
                                                 data.proc_info, frames, read_jsonl(d / "asd.jsonl")))
     base = run(rid, "pred", "asdv14", cfg, tasks)            # only its TCN action events are kept
+    write_json(d / "engine_pred_asdv14.json", base)          # its early warnings, for render_cards.py --early-warnings
     write_json(d / "engine_pred_v14.json", v14_engine_result(rid, vids[rid], tasks[task_of(rid)], frames / cfg["fps"], base,
                                                              proc, cfg["components"]))
 check = {"table_row_v14_TCN": {k: saved["summary"][k] for k in ("all", "with_errors", "mistakes")},
